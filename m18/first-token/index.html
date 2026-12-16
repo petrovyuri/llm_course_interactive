@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Где начинается код?</title>
+<link rel="stylesheet" href="../../kit/kit.css">
+<link rel="stylesheet" href="../../kit/python-lab.css">
+<style>
+#tokens { display:grid; grid-template-columns: 2em 1fr 1fr 1fr; align-items:center; gap:5px; text-align:center; }
+#tokens span { font-size:12px; color:#b5c2d8; }
+#tokens code { display:grid; align-items:center; align-self:stretch; color:#aab8cf; background:#10182b; border-radius:6px; padding:6px 0; font-size:14px; }
+#tokens .learn { color:var(--green); background:#103633; }
+#tokens .focus { box-shadow:inset 0 0 0 1px var(--cyan); color:var(--cyan); }
+#tokens .lost { box-shadow:inset 0 0 0 1px #ffc16d; color:#ffc16d; }
+#command { font-family:Consolas,monospace; color:var(--cyan); }
+@media(max-width:560px){#tokens code{padding:4px 0;font-size:13px}#tokens {grid-template-columns:1.3em 1.1fr 1.1fr 1fr;gap:4px}}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">SimpleLLM · Урок 18.2</p>
+  <h1>Где начинается код?</h1>
+</header>
+<div class="work fill">
+  <section class="panel">
+    <label class="split">Комментарий <select id="command"></select></label>
+    <div class="fill" id="tokens" aria-label="Первые пять позиций батча"></div>
+    <p class="label">· пробел &nbsp; ↵ перевод строки</p>
+  </section>
+  <section class="panel">
+    <div class="split"><span class="label">Закрыть позиций</span><code>P = 4</code></div>
+    <div class="controls" id="choices" role="group" aria-label="Длина маски">
+      <button>2</button><button>3</button><button>4</button>
+    </div>
+    <div class="stack fill" aria-live="polite">
+      <div><p class="label">Первая цель для обучения</p><code class="value" id="first"></code></div>
+      <p class="note" id="reason"></p>
+    </div>
+  </section>
+</div>
+<script type="module">
+import { el, ready } from "../../kit/ui.js";
+import { data } from "./data.js";
+if (window.self !== window.top) document.documentElement.classList.add("framed");
+const byId = id => document.getElementById(id);
+import { targets } from "./logic.js";
+data.forEach((row,i) => byId("command").append(el("option",{value:i},row.command)));
+let shift = 0;
+const buttons = Array.from(byId("choices").children);
+function render() {
+  const example = +byId("command").value;
+  const {tokens,prefix} = data[example];
+  const y = targets(example,shift);
+  const first = prefix-1+shift;
+  byId("tokens").replaceChildren(...["i","Вход x","Дальше","Цель y"].map(t=>el("span",{},t)));
+  y.forEach((v,i) => {
+    const cls = i === first ? "focus" : "";
+    const target = v !== "-100" ? "learn" : i === prefix-1 ? "lost" : "";
+    byId("tokens").append(el("span",{},i), el("code",{class:cls},tokens[i]),
+      el("code",{class:cls},tokens[i+1]),el("code",{class:target},v));
+  });
+  buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i === shift+1)));
+  byId("first").textContent = y[first];
+  byId("reason").textContent = [
+    "Маска короткая. Модель ещё учится предсказывать перевод строки из задания.",
+    "То, что нужно. После перевода строки модель учится предсказывать def.",
+    "Маска закрыла def. Ошибка в первом токене кода уже не повлияет на loss."
+  ][shift+1];
+}
+buttons.forEach((b,i)=>b.onclick=()=>{shift=i-1; render()});
+byId("command").oninput=render;
+render();
+ready();
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кто сравнил числа?</title>
+<link rel="stylesheet" href="../../kit/kit.css">
+<link rel="stylesheet" href="../../kit/python-lab.css">
+<style>
+#rows { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+#rows button { font:14px Consolas,monospace; padding:4px 1px; min-height:32px; }
+#op { font-size:clamp(23px,3vw,35px); letter-spacing:.02em; }
+#answers { display:flex; flex-wrap:wrap; gap:9px; }
+#answers>div { flex:1 1 98px; }
+label b { font-size:17px; color:var(--cyan); }
+@media(max-width:560px){ #rows button {min-height:30px;} .pair{flex-direction:row;gap:14px}.pair>div{flex:1} }
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">SimpleLLM · Урок 18.11</p>
+  <h1>Кто сравнил числа?</h1>
+</header>
+<div class="work fill">
+  <section class="panel">
+    <div class="pair stack fill">
+      <div>
+        <label for="a" class="split">Число <b id="va"></b></label>
+        <input id="a" type="range" min="1" max="20" value="1">
+      </div>
+      <div>
+        <label for="b" class="split">Цель <b id="vb"></b></label>
+        <input id="b" type="range" min="1" max="20" value="2">
+      </div>
+    </div>
+    <div class="label">16 пар из отчёта SimpleLLM</div>
+    <div id="rows" role="group" aria-label="Проверенные пары"></div>
+  </section>
+  <section class="panel">
+    <div class="stack fill" aria-live="polite">
+      <code class="value" id="op"></code>
+      <div id="answers">
+        <div><p class="label">Модель</p><strong id="guess" class="value"></strong></div>
+        <div><p class="label">Функция hint</p><strong id="hint" class="value result"></strong></div>
+      </div>
+      <p class="note" id="note"></p>
+    </div>
+    <div class="split label"><span>Из 16 пар</span><strong id="score"></strong></div>
+  </section>
+</div>
+<script type="module">
+import { el, ready } from "../../kit/ui.js";
+import { data } from "./data.js";
+if (window.self !== window.top) document.documentElement.classList.add("framed");
+const byId = id => document.getElementById(id);
+import { compare } from "./logic.js";
+const a = byId("a"), b = byId("b");
+for (const [x,y] of data) {
+  byId("rows").append(el("button",{onclick:()=>{a.value=x; b.value=y; render()}},x+" → "+y));
+}
+byId("score").textContent = "Модель "+data.filter(([x,y,v])=>compare(x,y)[0]===v).length+" · hint "+data.length;
+function render() {
+  const x = +a.value, y = +b.value;
+  const [hint,guess] = compare(x,y);
+  byId("va").textContent=x;
+  byId("vb").textContent=y;
+  byId("op").textContent = x+(x<y?" < ":x>y?" > ":" == ")+y;
+  byId("hint").textContent = hint;
+  byId("guess").textContent = guess ?? "нет данных";
+  byId("guess").className = "value " + (guess === hint ? "result" : "miss");
+  byId("note").textContent = guess===null ?
+    "Этой пары нет в отчёте. Видна только подсказка функции." :
+    guess===hint ? "Подсказки совпали. Теперь выберите пару с одинаковыми числами." :
+    "Модель ошиблась. В коде, который она написала, сравнение выполняет Python.";
+  data.forEach(([u,v],i) => byId("rows").children[i].setAttribute("aria-pressed",String(x===u && y===v)));
+}
+a.oninput = b.oninput = render;
+render();
+ready();
+</script>
+</body>
+</html>

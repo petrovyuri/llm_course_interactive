@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Угадай число</title>
+<link rel="stylesheet" href="../../kit/kit.css">
+<link rel="stylesheet" href="../../kit/python-lab.css">
+<style>
+#numbers { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+#numbers button { padding:3px; font-size:16px; }
+#numbers .tried { color:#b5c2d8; background:#0d1426; }
+#numbers .hit { opacity:1; color:#09261e; background:var(--green); }
+#numbers .next { border-color:var(--yellow); color:var(--yellow); }
+#history { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+#history span { text-align:center; font:16px Consolas,monospace; padding:8px 0;
+  background:#0b1121; border-radius:6px; color:#a2b3cf; }
+#history .done { color:var(--green); }
+#history .used { color:#ffcb87; }
+#msg { font-size:22px; color:var(--cyan); }
+#nextMove { width:100%; }
+#nextMove[hidden] {display:none}
+@media(max-width:560px){#numbers button{min-height:34px}.controls button{font-size:12px;padding:4px 2px;}#msg{font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">SimpleLLM · Урок 18.14</p>
+  <h1>Угадай число</h1>
+</header>
+<div class="controls" id="modes">
+  <button id="new">Новая игра</button><button id="last">Пятый ход</button><button id="lose">5 промахов</button>
+</div>
+<div class="work fill">
+  <section class="panel">
+    <div class="split"><span class="label" id="prompt">Выберите число</span><b id="count"></b></div>
+    <div id="numbers" class="fill" role="group" aria-label="Числа от 1 до 20"></div>
+  </section>
+  <section class="panel">
+    <div class="stack fill" aria-live="polite">
+      <div class="split"><span class="label">Ходы</span><span class="label">↑ больше &nbsp; ↓ меньше</span></div>
+      <div id="history"></div>
+      <strong id="msg"></strong>
+      <p class="note" id="state"></p>
+    </div>
+    <button class="primary" id="nextMove" hidden></button>
+  </section>
+</div>
+<script type="module">
+import { el, ready } from "../../kit/ui.js";
+import { data } from "./data.js";
+if (window.self !== window.top) document.documentElement.classList.add("framed");
+const byId = id => document.getElementById(id);
+import { play } from "./logic.js";
+const numbers = byId("numbers"), advance = byId("nextMove");
+let target, turns, mode;
+function reset(i) {
+  mode = i;
+  turns = [];
+  target = mode===0 ? 1 + Math.floor(Math.random()*20) : data[mode-1].target;
+  render();
+}
+function move(n) {
+  if (turns.length === 5 || turns.includes(target)) return;
+  if (mode && n !== data[mode-1].turns[turns.length]) return;
+  turns.push(n);
+  render();
+}
+function render() {
+  const lines = play(target, turns);
+  const win = lines.at(-1)==="Верно!";
+  const over = win || turns.length===5;
+  const next = mode && !over ? data[mode-1].turns[turns.length] : null;
+  Array.from(byId("modes").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===mode)));
+  byId("count").textContent = turns.length+" / 5";
+  byId("prompt").textContent = over ? "Партия окончена" : mode ? "Партия из тестов" : "Выберите число";
+  Array.from(numbers.children).forEach((b,i)=>{
+    const n=i+1;
+    b.disabled = over || (mode!==0 && next!==n);
+    b.className = n===next?"next":over && n===target?"hit":turns.includes(n)?"tried":"";
+  });
+  const marks = {"больше":"↑","меньше":"↓","Верно!":"✓"};
+  byId("history").replaceChildren(...Array.from({length:5},(_,i)=>
+    el("span",{class:turns[i]?(turns[i]===target?"done":"used"):"",
+       "aria-label":turns[i]?turns[i]+", "+lines[i]:"Хода ещё нет"},
+       turns[i]?turns[i]+marks[lines[i]]:"·")));
+  byId("msg").textContent = lines.at(-1) || "От 1 до 20";
+  byId("state").textContent = win ? (turns.length===5?"Победа с пятой попытки! Сработал break.":"Число угадано. Цикл завершился по break.") :
+    over ? "Пять промахов. После цикла сработал else." :
+    mode ? "Идём по шагам проверки. Нажмите на подсвеченное число." :
+    turns.length ? "Осталось попыток: "+(5-turns.length)+"." : "Число загадано. У вас пять попыток.";
+  advance.hidden = !mode && !over;
+  advance.textContent = over ? "Сыграть самому" : "Ввести "+next;
+}
+for (let n=1;n<=20;n++) numbers.append(el("button",{onclick:()=>move(n)}, n));
+Array.from(byId("modes").children).forEach((b,i)=>b.onclick=()=>reset(i));
+advance.onclick=()=>{if (turns.length===5 || turns.includes(target)) reset(0); else if(mode)move(data[mode-1].turns[turns.length])};
+reset(0);
+ready();
+</script>
+</body>
+</html>

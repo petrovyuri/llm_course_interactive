@@ -1,0 +1,40 @@
+/* Только интерактивы модуля 18. */
+body { display:flex; flex-direction:column; gap:9px; font-size:15px; }
+html.framed body { min-height:100vh; }
+h1,.eyebrow { text-align:center; margin:0; }
+.eyebrow { color:#82ccdb; font-size:11px; }
+h1 { margin-top:3px; }
+p,pre { margin:0; }
+.work { display:grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap:10px; }
+.fill { flex:1; }
+.panel { display:flex; flex-direction:column; gap:10px; margin:0; min-width:0; }
+.stack { display:flex; flex-direction:column; justify-content:space-evenly; gap:8px; }
+.label { color:#b5c2d8; font-size:13px; font-weight:500; }
+.value { color:var(--cyan); font-size:clamp(20px,3vw,26px); font-weight:600; }
+.result { color:var(--green); }
+.miss { color:#ffc16d; }
+.code { background:#0b1121; border-radius:7px; padding:10px; white-space:pre-wrap;
+  overflow-wrap:anywhere; color:#e4edf9; font:14px/1.45 Consolas,monospace; }
+.note { color:#c1cfe5; font-size:14px; line-height:1.38; }
+select, input:not([type=range]) { font:inherit; background:#0d1426; color:var(--ink);
+  border:1px solid #49577b; border-radius:7px; min-width:0; padding:6px; }
+select:focus-visible { outline:2px solid var(--yellow); }
+input[type=range] { width:100%; margin:0; accent-color:var(--cyan); }
+button,select { min-height:36px; touch-action:manipulation; }
+button { font-weight:560; border-color:#46577a; }
+button[aria-pressed=true], button.primary { color:#081525; border-color:#65e8fa; background:#65e8fa; }
+button.primary:hover { background:#a1f2ff; }
+button:disabled { cursor:default; opacity:.5; }
+.controls { display:flex; gap:6px; }
+.controls>* { flex:1 1 0; min-width:0; }
+.split { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+@media(max-width:560px) {
+  body { gap:7px; padding:9px; font-size:14px; }
+  .work { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; gap:7px; }
+  .panel { padding:9px; gap:7px; }
+  button { font-size:13px; padding:5px 6px; }
+  .note,.label,.code { font-size:13px; }
+  .code { padding:7px; line-height:1.35; }
+  .value { font-size:19px; }
+  .stack { gap:5px; }
+}

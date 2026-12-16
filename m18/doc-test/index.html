@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Что изменит справка?</title>
+<link rel="stylesheet" href="../../kit/kit.css">
+<link rel="stylesheet" href="../../kit/python-lab.css">
+<style>
+select { width:100%; font-size:14px; }
+#prompt { color:#92dcee; }
+#code { color:#bbf6dc; }
+#outputs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+#outputs code { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:560px){.controls {gap:4px}select {font-size:13px; padding:5px} #method{flex:.74}}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">SimpleLLM · Урок 18.7</p>
+  <h1>Что изменит справка?</h1>
+</header>
+<div class="controls">
+  <select id="method" aria-label="Метод и длина среза"></select>
+  <select id="mode" aria-label="Как попросили модель">
+    <option>Со справкой</option><option>Без справки</option>
+    <option>Своими словами</option><option>До обучения</option>
+  </select>
+</div>
+<div class="work fill">
+  <section class="panel">
+    <div class="stack fill">
+      <span class="label">Запрос</span><pre class="code" id="prompt"></pre>
+      <span class="label">Ответ SimpleLLM</span><pre class="code" id="code"></pre>
+    </div>
+  </section>
+  <section class="panel">
+    <label for="sample" class="label">Что введём в программу</label>
+    <select id="sample"></select>
+    <div class="stack fill" aria-live="polite">
+      <div id="outputs">
+        <div><p class="label">Ждём</p><code class="value" id="want"></code></div>
+        <div><p class="label">Получили</p><code class="value" id="got"></code></div>
+      </div>
+      <p class="note" id="explain"></p>
+      <div class="split"><span class="label">Вердикт проверки</span><strong id="verdict"></strong></div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import { el, ready } from "../../kit/ui.js";
+import { data } from "./data.js";
+if (window.self !== window.top) document.documentElement.classList.add("framed");
+const byId = id => document.getElementById(id);
+import { check } from "./logic.js";
+const method = byId("method"), mode = byId("mode"), sample = byId("sample");
+data.rows[0].forEach((row,i)=>method.append(el("option",{value:i},row.method+" / "+row.width)));
+const spaces = t => t.replaceAll(" ","·");
+data.samples.forEach((s,i)=>sample.append(el("option",{value:i},spaces(s))));
+function render() {
+  const row = data.rows[mode.selectedIndex][+method.value];
+  const {expected,output,status} = check(mode.selectedIndex,+method.value,+sample.value);
+  byId("prompt").textContent = row.prompt.trimEnd();
+  byId("code").textContent = row.code === "" ? "(пустой ответ)" : row.code.trim() ? row.code : spaces(row.code);
+  byId("want").textContent = spaces(expected);
+  byId("got").textContent = output === null ? "нет" : spaces(output);
+  byId("got").className = "value " + (output === expected ? "result" : "miss");
+  byId("verdict").textContent = status;
+  byId("verdict").className = status === "верно" ? "result" : "miss";
+  byId("explain").textContent = output === null ?
+    (status === "форма" ? "Такое дерево не входит в список разрешённых. Код не запускали." : "Python не смог разобрать код. До запуска дело не дошло.") :
+    output !== expected ? "Вывод отличается. Сравните метод в коде с заданием." :
+    status === "верно" ? "Строки совпали. Попробуйте убрать справку." :
+    "Здесь ответ верный, но на другом примере программа ошиблась.";
+}
+for (const select of [method,mode,sample]) select.oninput = render;
+render();
+ready();
+</script>
+</body>
+</html>
